@@ -1,29 +1,27 @@
 """
-MEMBER 4 - ALPHA-BETA PRUNING (+ MOVE ORDERING)
------------------------------------------------
+MEMBER 4 - ALPHA-BETA PRUNING (+ centre-first move ordering)
 Same answer as Minimax, but skips branches that cannot change the decision.
   alpha = best score MAX can already guarantee   (starts at -inf)
   beta  = best score MIN can already guarantee   (starts at +inf)
   alpha >= beta  ->  stop looking at the remaining columns: PRUNE.
-Move ordering: trying the centre columns first finds good moves early -> more pruning.
 """
 from connect4_game import get_valid_columns, drop_piece, undo_piece, is_win_at, copy_board
 from heuristic import evaluate
 from minimax import Stats, WIN
 
-CENTER_FIRST = [3, 2, 4, 1, 5, 0, 6]
+CENTER_FIRST = [3, 2, 4, 1, 5, 0, 6]     # good columns first -> more pruning
 
 
-def ordered_columns(board, ordering):
+def ordered_columns(board):
     valid = get_valid_columns(board)
-    return [c for c in CENTER_FIRST if c in valid] if ordering else valid
+    return [c for c in CENTER_FIRST if c in valid]
 
 
-def alphabeta(board, depth, alpha, beta, is_max, ai, last, stats, ordering):
+def alphabeta(board, depth, alpha, beta, is_max, ai, last, stats):
     stats.nodes += 1
     if is_win_at(board, *last):
         return (WIN + depth) if not is_max else -(WIN + depth)
-    moves = ordered_columns(board, ordering)
+    moves = ordered_columns(board)
     if not moves:
         return 0
     if depth == 0:
@@ -33,7 +31,7 @@ def alphabeta(board, depth, alpha, beta, is_max, ai, last, stats, ordering):
     value = -float("inf") if is_max else float("inf")
     for n, col in enumerate(moves):
         row = drop_piece(board, col, piece)
-        v = alphabeta(board, depth - 1, alpha, beta, not is_max, ai, (row, col), stats, ordering)
+        v = alphabeta(board, depth - 1, alpha, beta, not is_max, ai, (row, col), stats)
         undo_piece(board, row, col)
         if is_max:
             value = max(value, v); alpha = max(alpha, value)
@@ -45,14 +43,14 @@ def alphabeta(board, depth, alpha, beta, is_max, ai, last, stats, ordering):
     return value
 
 
-def alphabeta_decision(board, depth, ai, ordering=True):
-    board = copy_board(board)          # search mutates its board: never touch the caller's
+def alphabeta_decision(board, depth, ai):
+    board = copy_board(board)
     stats = Stats()
     alpha, beta = -float("inf"), float("inf")
     scores, best_col, best_val = [], None, -float("inf")
-    for col in ordered_columns(board, ordering):
+    for col in ordered_columns(board):
         row = drop_piece(board, col, ai)
-        v = alphabeta(board, depth - 1, alpha, beta, False, ai, (row, col), stats, ordering)
+        v = alphabeta(board, depth - 1, alpha, beta, False, ai, (row, col), stats)
         undo_piece(board, row, col)
         scores.append((col, v, v > alpha))           # v <= alpha means "only an upper bound"
         if v > best_val:

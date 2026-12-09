@@ -40,13 +40,3 @@ def count_patterns(board, me):
 def evaluate(board, me=AI):
     counts = count_patterns(board, me)
     return sum(WEIGHTS[k] * counts[k] for k in WEIGHTS)
-
-
-def explain(board, me=AI):
-    """Human-readable breakdown, shown in the GUI."""
-    counts = count_patterns(board, me)
-    labels = {"center": "my pieces in centre column", "three": "my open 3-in-a-row",
-              "two": "my open 2-in-a-row", "opp_three": "opponent open 3 (threat)"}
-    lines = [f"{labels[k]:<28}{counts[k]:>2} x {WEIGHTS[k]:+d} = {counts[k] * WEIGHTS[k]:+d}" for k in WEIGHTS]
-    lines.append(f"{'TOTAL heuristic score':<28}{'':>9}{sum(WEIGHTS[k] * counts[k] for k in WEIGHTS):+d}")
-    return "\n".join(lines)
